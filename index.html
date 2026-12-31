@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- 검색에 잡히지 않게: 이 페이지는 QR·주소를 아는 사람만 보는 숨은 페이지입니다 -->
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="theme-color" content="#C8566E">
+<title>큰빛교회 주보</title>
+<meta name="description" content="큰빛교회 이번 주 주보">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="큰빛교회">
+<meta property="og:title" content="큰빛교회 주보">
+<meta property="og:description" content="이번 주 주보를 볼 수 있습니다.">
+<link rel="icon" type="image/png" href="logo.png">
+<style>
+/* ==========================================================================
+   큰빛교회 주보 보기 (휴대폰 우선)
+   - 주보 내용은 data/current.json 이 가리키는 사진들입니다.
+   - 새 주보는 upload.html(담당자용)에서 올립니다. 이 파일은 고칠 필요가 없습니다.
+   ========================================================================== */
+:root {
+  --pink: #C8566E;
+  --pink-dark: #A83C56;
+  --ink: #2B2A2E;
+  --text: #4C4B51;
+  --muted: #86858C;
+  --line: #EEE9EA;
+  --bg: #F3F0F0;
+}
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--text);
+  background: var(--bg);
+  word-break: keep-all;
+}
+[hidden] { display: none !important; }
+a { color: var(--pink-dark); }
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.brand img { height: 38px; width: auto; flex: none; }
+.brand strong { display: block; font-size: 18px; font-weight: 800; letter-spacing: -0.04em; line-height: 1.2; color: var(--ink); }
+.brand span { display: block; font-size: 9.5px; font-weight: 600; letter-spacing: 0.16em; color: var(--pink); white-space: nowrap; }
+.badge {
+  flex: none;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #D46A80, var(--pink-dark));
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.wrap { width: 100%; max-width: 860px; margin: 0 auto; }
+.intro { padding: 20px 18px 16px; text-align: center; }
+.intro h1 { font-size: 21px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.35; color: var(--ink); }
+.intro p { margin-top: 6px; font-size: 13.5px; color: var(--muted); }
+
+.pages { display: block; }
+.pg {
+  position: relative;
+  margin: 0 0 8px;
+  background: #fff;
+  overflow: hidden;
+}
+.pg img { display: block; width: 100%; height: auto; }
+.pg.is-broken { padding: 40px 20px; text-align: center; font-size: 14px; color: var(--muted); }
+
+.state {
+  margin: 56px 20px;
+  padding: 34px 22px;
+  border-radius: 18px;
+  background: #fff;
+  border: 1px solid var(--line);
+  text-align: center;
+  font-size: 15.5px;
+  color: var(--text);
+}
+.state strong { display: block; margin-bottom: 6px; font-size: 17px; color: var(--ink); }
+.state button {
+  margin-top: 16px;
+  padding: 11px 26px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--pink);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.spinner {
+  width: 30px; height: 30px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  border: 3px solid #F2D5DB;
+  border-top-color: var(--pink);
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+footer {
+  padding: 26px 18px calc(86px + env(safe-area-inset-bottom));
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: var(--muted);
+}
+
+/* 떠 있는 쪽 번호 · 맨 위로 */
+.pager {
+  position: fixed;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: rgba(34, 30, 32, 0.78);
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.pager.show { opacity: 1; }
+.to-top {
+  position: fixed;
+  right: 14px;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  width: 44px; height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--pink-dark);
+  font-size: 20px;
+  line-height: 1;
+  box-shadow: 0 6px 20px rgba(43, 42, 46, 0.2);
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s, visibility 0.3s;
+}
+.to-top.show { opacity: 1; visibility: visible; }
+.toast {
+  position: fixed;
+  left: 50%;
+  top: 14px;
+  transform: translateX(-50%);
+  max-width: calc(100% - 28px);
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: rgba(34, 30, 32, 0.9);
+  color: #fff;
+  font-size: 14px;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s, visibility 0.3s;
+}
+.toast.show { opacity: 1; visibility: visible; }
+
+@media (min-width: 720px) {
+  .top { padding: 12px 24px; }
+  .intro { padding: 30px 18px 22px; }
+  .intro h1 { font-size: 26px; }
+  .pages { padding: 0 20px; }
+  .pg { margin-bottom: 16px; border-radius: 14px; box-shadow: 0 8px 26px rgba(43, 42, 46, 0.08); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation-duration: 2.4s; }
+  .pager, .to-top, .toast { transition: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <img src="logo.png" alt="" width="261" height="338">
+    <div>
+      <strong>큰빛교회</strong>
+      <span>GREAT LIGHT CHURCH</span>
+    </div>
+  </div>
+  <div class="badge">주보</div>
+</header>
+
+<main class="wrap">
+  <section class="intro" id="intro" hidden>
+    <h1 id="title"></h1>
+    <p id="meta"></p>
+  </section>
+
+  <div class="pages" id="pages"></div>
+
+  <div class="state" id="state">
+    <div class="spinner"></div>
+    주보를 불러오는 중입니다…
+  </div>
+
+  <noscript>
+    <div class="state"><strong>주보를 보여 드릴 수 없습니다</strong>브라우저 설정에서 자바스크립트를 켜 주세요.</div>
+  </noscript>
+</main>
+
+<footer>
+  큰빛교회 · 부산광역시 강서구 명지국제11로 66, 5층<br>
+  <a href="https://glc150606.github.io/glc/">교회 홈페이지</a>
+</footer>
+
+<div class="pager" id="pager" aria-hidden="true"></div>
+<button class="to-top" id="to-top" type="button" aria-label="맨 위로">↑</button>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var MANIFEST = 'data/current.json';
+  var shown = null;            /* 지금 화면에 그려 둔 주보의 판 번호 */
+  var total = 0;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var elIntro = $('intro'), elTitle = $('title'), elMeta = $('meta');
+  var elPages = $('pages'), elState = $('state');
+  var elPager = $('pager'), elTop = $('to-top'), elToast = $('toast');
+
+  function getJSON(url, ok, fail) {
+    var done = false;
+    function once(fn, arg) { if (!done) { done = true; fn(arg); } }
+    try {
+      var x = new XMLHttpRequest();
+      x.open('GET', url, true);
+      x.onreadystatechange = function () {
+        if (x.readyState !== 4) { return; }
+        if (x.status >= 200 && x.status < 300) {
+          var data;
+          try { data = JSON.parse(x.responseText); } catch (e) { return once(fail); }
+          once(ok, data);
+        } else {
+          once(fail);
+        }
+      };
+      x.onerror = function () { once(fail); };
+      x.send();
+    } catch (e) { once(fail); }
+  }
+
+  function dateText(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+    return m ? (m[1] + '년 ' + Number(m[2]) + '월 ' + Number(m[3]) + '일') : '';
+  }
+
+  function showState(html) {
+    elState.innerHTML = html;
+    elState.hidden = false;
+  }
+
+  function toast(msg) {
+    elToast.textContent = msg;
+    elToast.className = 'toast show';
+    setTimeout(function () { elToast.className = 'toast'; }, 3200);
+  }
+
+  /* 주보 사진 주소는 pages/ 아래의 것만 받는다 */
+  function safeSrc(src) {
+    return (typeof src === 'string' && /^pages\/[A-Za-z0-9._\-\/]+\.(jpg|jpeg|png|webp)$/i.test(src) && src.indexOf('..') === -1) ? src : null;
+  }
+
+  function render(m) {
+    var list = (m && m.pages && m.pages.length) ? m.pages : [];
+    if (!list.length) {
+      shown = '(없음)';
+      elPages.innerHTML = '';
+      elIntro.hidden = true;
+      total = 0;
+      showState('<strong>아직 올라온 주보가 없습니다</strong>주일에 다시 찾아 주세요.');
+      updatePager();
+      return;
+    }
+    var version = String(m.version || '');
+    if (version === shown) { return; }
+    var wasShowing = (shown !== null && shown !== '(없음)');
+
+    var frag = document.createDocumentFragment();
+    var count = 0;
+    for (var i = 0; i < list.length; i++) {
+      var src = safeSrc(list[i].src);
+      if (!src) { continue; }
+      count++;
+      var fig = document.createElement('figure');
+      fig.className = 'pg';
+      var img = document.createElement('img');
+      img.alt = '주보 ' + count + '쪽';
+      if (list[i].w > 0 && list[i].h > 0) {
+        img.width = list[i].w;
+        img.height = list[i].h;
+      }
+      img.decoding = 'async';
+      if (count > 2) { img.loading = 'lazy'; }
+      img.onerror = imgFailed;
+      img.src = src;
+      fig.appendChild(img);
+      frag.appendChild(fig);
+    }
+    elPages.innerHTML = '';
+    elPages.appendChild(frag);
+    total = count;
+    shown = version;
+
+    var title = (m.title && String(m.title).trim()) || (dateText(m.date) ? dateText(m.date) + ' 주보' : '이번 주 주보');
+    elTitle.textContent = title;
+    elMeta.textContent = '모두 ' + count + '장 · 두 손가락으로 벌리면 크게 볼 수 있어요';
+    document.title = title + ' | 큰빛교회';
+    elIntro.hidden = false;
+    elState.hidden = true;
+
+    if (wasShowing) {
+      window.scrollTo(0, 0);
+      toast('새 주보가 올라와서 바꿔 드렸어요');
+    }
+    updatePager();
+  }
+
+  /* 사진 한 장이 안 열리면 3초 뒤 한 번 더 받아 본다 (방금 올린 직후일 수 있음) */
+  function imgFailed() {
+    var img = this;
+    if (img.getAttribute('data-retried')) {
+      img.onerror = null;
+      var fig = img.parentNode;
+      if (fig) { fig.className = 'pg is-broken'; fig.textContent = '이 쪽을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'; }
+      return;
+    }
+    img.setAttribute('data-retried', '1');
+    var base = img.getAttribute('src').split('?')[0];
+    setTimeout(function () { img.src = base + '?r=' + Date.now(); }, 3000);
+  }
+
+  function load() {
+    getJSON(MANIFEST + '?t=' + Date.now(), render, function () {
+      if (shown === null) {
+        showState('<strong>주보를 불러오지 못했습니다</strong>인터넷 연결을 확인한 뒤 다시 눌러 주세요.<br><button type="button" id="retry">다시 불러오기</button>');
+        var b = $('retry');
+        if (b) { b.onclick = function () { showState('<div class="spinner"></div>주보를 불러오는 중입니다…'); load(); }; }
+      }
+    });
+  }
+
+  /* ----- 쪽 번호 · 맨 위로 ----- */
+  var ticking = false, hideTimer = null;
+  function updatePager() {
+    ticking = false;
+    var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+    elTop.className = 'to-top' + (y > 700 ? ' show' : '');
+    if (!total) { elPager.className = 'pager'; return; }
+    var figs = elPages.children;
+    var mid = (window.innerHeight || document.documentElement.clientHeight) / 2;
+    var cur = 1;
+    for (var i = 0; i < figs.length; i++) {
+      if (figs[i].getBoundingClientRect().top <= mid) { cur = i + 1; } else { break; }
+    }
+    elPager.textContent = cur + ' / ' + total;
+    if (y > 80) {
+      elPager.className = 'pager show';
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(function () { elPager.className = 'pager'; }, 1800);
+    } else {
+      elPager.className = 'pager';
+    }
+  }
+  window.addEventListener('scroll', function () {
+    if (!ticking) {
+      ticking = true;
+      (window.requestAnimationFrame || function (f) { setTimeout(f, 60); })(updatePager);
+    }
+  }, { passive: true });
+  elTop.addEventListener('click', function () {
+    try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
+  });
+
+  /* 화면으로 돌아올 때마다 새 주보가 올라왔는지 다시 확인 */
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') { load(); }
+  });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) { load(); } });
+
+  load();
+})();
+</script>
+</body>
+</html>

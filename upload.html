@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#C8566E">
+<title>주보 올리기 | 큰빛교회</title>
+<link rel="icon" type="image/png" href="logo.png">
+<style>
+/* ==========================================================================
+   큰빛교회 주보 올리기 (담당자용)
+   - 고른 사진을 휴대폰용 크기로 줄여 주보 저장소에 올리고,
+     data/current.json 을 새 주보로 바꿉니다. 지난 주보 사진은 지웁니다.
+   - 올리기 열쇠는 이 기기의 브라우저에만 저장됩니다.
+   ========================================================================== */
+:root {
+  --pink: #C8566E;
+  --pink-dark: #A83C56;
+  --rose-50: #FDF7F8;
+  --rose-100: #FCEEF1;
+  --ink: #2B2A2E;
+  --text: #4C4B51;
+  --muted: #86858C;
+  --line: #EAE4E5;
+  --bg: #F6F3F3;
+  --ok: #2E7D4F;
+  --bad: #B3261E;
+}
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  font-size: 16px;
+  line-height: 1.65;
+  color: var(--text);
+  background: var(--bg);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+[hidden] { display: none !important; }
+a { color: var(--pink-dark); text-underline-offset: 3px; }
+button, input { font: inherit; color: inherit; }
+
+.top { background: #fff; border-bottom: 1px solid var(--line); }
+.top-in { display: flex; align-items: center; gap: 10px; max-width: 640px; margin: 0 auto; padding: 10px 16px; }
+.top img { height: 38px; width: auto; }
+.top strong { display: block; font-size: 18px; font-weight: 800; letter-spacing: -0.04em; line-height: 1.25; color: var(--ink); }
+.top span { display: block; font-size: 12.5px; color: var(--muted); }
+
+main { max-width: 640px; margin: 0 auto; padding: 16px 14px 60px; }
+.card {
+  margin-bottom: 14px;
+  padding: 20px 18px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: #fff;
+}
+.card h2 { font-size: 18px; font-weight: 800; letter-spacing: -0.03em; color: var(--ink); line-height: 1.4; }
+.card h2 small { font-size: 13px; font-weight: 600; color: var(--muted); }
+.card p { margin-top: 8px; font-size: 14.5px; }
+.hint { color: var(--muted); font-size: 13.5px !important; }
+
+.step { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
+.step:first-of-type { margin-top: 14px; }
+.step-title { display: flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 700; color: var(--ink); }
+.step-no {
+  flex: none;
+  display: inline-grid; place-items: center;
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  background: var(--pink);
+  color: #fff;
+  font-size: 14px; font-weight: 800;
+}
+
+label.field { display: block; margin-top: 12px; font-size: 13.5px; font-weight: 600; color: var(--ink); }
+input[type="text"], input[type="date"], input[type="password"] {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 6px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid #D9D2D4;
+  background: #fff;
+  font-size: 16px;
+}
+input:focus-visible, button:focus-visible { outline: 3px solid rgba(200, 86, 110, 0.35); outline-offset: 2px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 14px;
+  border: 1px solid #D9D2D4;
+  background: #fff;
+  font-size: 15.5px; font-weight: 700;
+  color: var(--ink);
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-primary { border-color: transparent; background: linear-gradient(135deg, #D46A80, var(--pink-dark)); color: #fff; }
+.btn-big { width: 100%; min-height: 56px; margin-top: 14px; font-size: 17px; }
+.btn-small { min-height: 40px; padding: 0 14px; border-radius: 11px; font-size: 14px; font-weight: 600; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.file-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+
+.msg { margin-top: 10px !important; font-size: 14px !important; font-weight: 600; }
+.msg.ok { color: var(--ok); }
+.msg.bad { color: var(--bad); }
+
+.now { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding: 14px 16px; border-radius: 14px; background: var(--rose-50); border: 1px solid var(--rose-100); }
+.now b { display: block; color: var(--ink); font-size: 15.5px; }
+.now span { display: block; font-size: 13px; color: var(--muted); }
+
+/* 고른 사진 목록 */
+.list { list-style: none; margin-top: 12px; }
+.list li {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px;
+  margin-bottom: 8px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: #fff;
+}
+.list .thumb { flex: none; width: 56px; height: 76px; border-radius: 8px; background: #F0ECEC; overflow: hidden; }
+.list .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.list .info { flex: 1; min-width: 0; }
+.list .no { font-size: 15px; font-weight: 800; color: var(--pink-dark); }
+.list .name { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.list .ctl { flex: none; display: flex; gap: 4px; }
+.ico-btn {
+  width: 40px; height: 40px;
+  border-radius: 11px;
+  border: 1px solid #D9D2D4;
+  background: #fff;
+  font-size: 16px; line-height: 1;
+  color: var(--ink);
+  cursor: pointer;
+}
+.ico-btn:disabled { opacity: 0.3; cursor: default; }
+.ico-btn.del { color: var(--bad); }
+.count { margin-top: 4px !important; font-size: 14px !important; font-weight: 700; color: var(--ink); }
+
+/* 진행 표시 */
+.bar { height: 12px; margin-top: 14px; border-radius: 999px; background: #F0E6E8; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #E07A8F, var(--pink-dark)); transition: width 0.4s; }
+.big-ico { font-size: 40px; line-height: 1; }
+details { margin-top: 6px; font-size: 14px; color: var(--muted); }
+details summary { cursor: pointer; padding: 8px 4px; }
+details .card { margin-top: 6px; }
+.ver { margin-top: 18px; text-align: center; font-size: 12px; color: #B0ABAD; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <img src="logo.png" alt="" width="261" height="338">
+    <div>
+      <strong>주보 올리기</strong>
+      <span>큰빛교회 · 담당자용</span>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- 처음 한 번: 열쇠 -->
+  <section class="card" id="sec-key" hidden>
+    <h2>처음 한 번만 — 올리기 열쇠 넣기</h2>
+    <p>관리자에게 받은 <b>올리기 열쇠</b>를 아래 칸에 붙여 넣어 주세요. 열쇠는 이 기기에만 저장되고, 다음부터는 묻지 않습니다.</p>
+    <label class="field" for="key-input">올리기 열쇠</label>
+    <input type="password" id="key-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="여기에 붙여 넣기">
+    <div class="btn-row">
+      <button type="button" class="btn btn-primary" id="key-save">열쇠 저장</button>
+      <button type="button" class="btn" id="key-cancel" hidden>취소</button>
+    </div>
+    <p class="msg" id="key-msg" role="status" aria-live="polite"></p>
+  </section>
+
+  <!-- 지금 올라가 있는 주보 -->
+  <section class="card" id="sec-now">
+    <h2>지금 올라가 있는 주보</h2>
+    <div class="now">
+      <div>
+        <b id="now-title">확인하는 중…</b>
+        <span id="now-meta"></span>
+      </div>
+      <a class="btn btn-small" id="now-link" href="./" target="_blank" rel="noopener">보기</a>
+    </div>
+  </section>
+
+  <!-- 새 주보 올리기 -->
+  <section class="card" id="sec-new">
+    <h2>새 주보 올리기</h2>
+    <p class="hint">올리면 지금 주보는 사라지고 새 주보로 바뀝니다. QR은 그대로 쓰면 됩니다.</p>
+
+    <div class="step">
+      <div class="step-title"><span class="step-no">1</span>주보 날짜</div>
+      <label class="field" for="f-date">날짜</label>
+      <input type="date" id="f-date">
+      <label class="field" for="f-title">제목 <span style="font-weight:400;color:var(--muted)">(안 써도 됩니다)</span></label>
+      <input type="text" id="f-title" maxlength="40" autocomplete="off">
+    </div>
+
+    <div class="step">
+      <div class="step-title"><span class="step-no">2</span>주보 사진 고르기</div>
+      <p class="hint">사진 여러 장을 한꺼번에 고를 수 있습니다. PDF 파일을 고르면 쪽마다 사진으로 바꿔 드립니다.</p>
+      <input type="file" id="files" class="file-input" accept="image/*,application/pdf,.pdf" multiple tabindex="-1" aria-hidden="true">
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="pick">사진 · PDF 고르기</button>
+      </div>
+      <p class="msg" id="pick-msg" role="status" aria-live="polite"></p>
+      <p class="count" id="count" hidden></p>
+      <ul class="list" id="list"></ul>
+      <div class="btn-row" id="list-tools" hidden>
+        <button type="button" class="btn btn-small" id="sort-name">파일 이름 순서로</button>
+        <button type="button" class="btn btn-small" id="clear">모두 빼기</button>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-title"><span class="step-no">3</span>올리기</div>
+      <p class="hint">위에서 보이는 순서대로 주보에 나옵니다. 순서는 ▲ ▼ 로 바꿀 수 있습니다.</p>
+      <button type="button" class="btn btn-primary btn-big" id="go" disabled>주보 올리기</button>
+      <p class="msg" id="go-msg" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <!-- 올리는 중 -->
+  <section class="card" id="sec-busy" hidden>
+    <h2>올리는 중입니다</h2>
+    <p><b>이 화면을 닫지 말고 잠시 기다려 주세요.</b></p>
+    <div class="bar"><i id="bar"></i></div>
+    <p id="busy-text" role="status" aria-live="polite"></p>
+  </section>
+
+  <!-- 끝 -->
+  <section class="card" id="sec-done" hidden>
+    <div class="big-ico" aria-hidden="true">✅</div>
+    <h2 id="done-title">새 주보가 올라갔습니다</h2>
+    <p id="done-text"></p>
+    <div class="btn-row">
+      <a class="btn btn-primary" href="./" target="_blank" rel="noopener">주보 열어 보기</a>
+      <button type="button" class="btn" id="again">다른 주보 올리기</button>
+    </div>
+  </section>
+
+  <details id="key-tools" hidden>
+    <summary>열쇠 관리</summary>
+    <div class="card">
+      <p>이 기기에 올리기 열쇠가 저장되어 있습니다.</p>
+      <div class="btn-row">
+        <button type="button" class="btn btn-small" id="key-change">열쇠 바꾸기</button>
+        <button type="button" class="btn btn-small" id="key-link">다른 기기용 설정 주소 복사</button>
+        <button type="button" class="btn btn-small" id="key-forget">이 기기에서 열쇠 지우기</button>
+      </div>
+      <p class="hint">‘설정 주소’에는 열쇠가 들어 있습니다. 주보 담당자에게만 보내 주세요.</p>
+      <p class="msg" id="tools-msg" role="status" aria-live="polite"></p>
+    </div>
+  </details>
+
+  <p class="ver">주보 올리기 2026.12.24</p>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ----- 설정 ----- */
+  var CFG = {
+    owner: 'glc150606',
+    repo: 'jubo',
+    branch: 'gh-pages',
+    api: 'https://api.github.com',
+    maxW: 1600,          /* 사진 가로 최대 (px) */
+    maxH: 3200,          /* 사진 세로 최대 (px) */
+    quality: 0.85,
+    maxPages: 40,
+    pdfjs: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/'
+  };
+  /* 개발용: 내 컴퓨터에서 시험할 때는 가짜 서버로 (dev/mock_server.py) */
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) { CFG.api = location.origin + '/mock-api'; }
+
+  var KEY_NAME = 'jubo.uploadKey';
+  var memKey = '';
+  var pages = [];        /* {id, name, blob, w, h, url} */
+  var seq = 0;
+  var busy = false;
+
+  var $ = function (id) { return document.getElementById(id); };
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function pad(n, len) { var s = String(n); while (s.length < (len || 2)) { s = '0' + s; } return s; }
+  function setMsg(el, text, kind) { el.textContent = text || ''; el.className = 'msg' + (kind ? ' ' + kind : ''); }
+
+  /* ----- 열쇠 ----- */
+  function getKey() {
+    try { return localStorage.getItem(KEY_NAME) || memKey; } catch (e) { return memKey; }
+  }
+  function setKey(v) {
+    memKey = v || '';
+    try { if (v) { localStorage.setItem(KEY_NAME, v); } else { localStorage.removeItem(KEY_NAME); } } catch (e) { /* 저장이 막힌 브라우저: 이번에만 기억 */ }
+  }
+
+  /* 설정 주소(#key=...)로 들어오면 열쇠를 저장하고 주소에서 지운다 */
+  function takeKeyFromAddress() {
+    var m = /[#&]key=([^&]+)/.exec(location.hash || '');
+    if (!m) { return false; }
+    var k = '';
+    try { k = decodeURIComponent(m[1]).trim(); } catch (e) { k = ''; }
+    if (k) { setKey(k); }
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { location.hash = ''; }
+    return !!k;
+  }
+  takeKeyFromAddress();
+
+  /* ----- 깃허브 통신 ----- */
+  function GhError(status, body) { this.status = status; this.body = body || ''; }
+  function NetError() {}
+
+  async function gh(method, path, body) {
+    var tries = 3;
+    for (var attempt = 1; ; attempt++) {
+      var res;
+      try {
+        var headers = {
+          'Authorization': 'Bearer ' + getKey(),
+          'Accept': 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2022-11-28'
+        };
+        if (body) { headers['Content-Type'] = 'application/json'; }
+        res = await fetch(CFG.api + '/repos/' + CFG.owner + '/' + CFG.repo + path, {
+          method: method,
+          headers: headers,
+          body: body ? JSON.stringify(body) : undefined,
+          cache: 'no-store'
+        });
+      } catch (e) {
+        if (attempt >= tries) { throw new NetError(); }
+        await sleep(1500 * attempt);
+        continue;
+      }
+      if (res.status >= 500 && attempt < tries) { await sleep(1500 * attempt); continue; }
+      if (!res.ok) {
+        var t = '';
+        try { t = await res.text(); } catch (e2) { /* 본문 없음 */ }
+        throw new GhError(res.status, t);
+      }
+      if (res.status === 204) { return null; }
+      return await res.json();
+    }
+  }
+
+  function explain(e) {
+    if (e instanceof NetError) { return '인터넷 연결이 끊겼습니다. 연결을 확인하고 다시 눌러 주세요. (지금 주보는 그대로입니다)'; }
+    if (e instanceof GhError) {
+      if (e.status === 401) { return '열쇠가 틀렸거나 기한이 지났습니다. 관리자에게 새 열쇠를 받아 ‘열쇠 관리 → 열쇠 바꾸기’에 넣어 주세요.'; }
+      if (e.status === 403 && /rate limit/i.test(e.body)) { return '잠시 너무 많이 시도했습니다. 몇 분 뒤 다시 눌러 주세요.'; }
+      if (e.status === 403 || e.status === 404) { return '이 열쇠로는 주보를 올릴 수 없습니다. 관리자에게 열쇠를 확인해 달라고 해 주세요. (오류 ' + e.status + ')'; }
+      return '올리는 중 문제가 생겼습니다. 잠시 뒤 다시 눌러 주세요. (오류 ' + e.status + ')';
+    }
+    return '올리는 중 문제가 생겼습니다. 다시 눌러 주세요.';
+  }
+
+  /* ----- 화면 전환 ----- */
+  function refreshKeyUi(forceShow) {
+    var has = !!getKey();
+    $('sec-key').hidden = has && !forceShow;
+    $('key-cancel').hidden = !(has && forceShow);
+    $('key-tools').hidden = !has;
+    updateGo();
+  }
+
+  function updateGo() {
+    var ok = !!getKey() && pages.length > 0 && !busy;
+    $('go').disabled = !ok;
+    if (!getKey()) { setMsg($('go-msg'), '먼저 맨 위에 올리기 열쇠를 넣어 주세요.', ''); }
+    else if (!pages.length) { setMsg($('go-msg'), '', ''); }
+  }
+
+  async function checkKey(showOk) {
+    try {
+      await gh('GET', '');
+      if (showOk) { setMsg($('key-msg'), '열쇠가 확인되었습니다.', 'ok'); }
+      return true;
+    } catch (e) {
+      if (e instanceof GhError && (e.status === 401 || e.status === 403 || e.status === 404)) {
+        setMsg($('key-msg'), e.status === 401
+          ? '열쇠가 맞지 않거나 기한이 지났습니다. 받은 열쇠를 처음부터 끝까지 그대로 붙여 넣었는지 확인해 주세요.'
+          : '이 열쇠로는 주보를 올릴 수 없습니다. 관리자에게 열쇠를 확인해 달라고 해 주세요. (오류 ' + e.status + ')', 'bad');
+        return false;
+      }
+      /* 연결 문제는 열쇠 탓이 아님 */
+      if (showOk) { setMsg($('key-msg'), '열쇠를 저장했습니다. (지금은 인터넷 연결이 안 되어 확인은 못 했습니다)', ''); }
+      return true;
+    }
+  }
+
+  $('key-save').addEventListener('click', async function () {
+    var v = $('key-input').value.trim();
+    if (!v) { setMsg($('key-msg'), '열쇠를 붙여 넣어 주세요.', 'bad'); return; }
+    var before = getKey();
+    setKey(v);
+    setMsg($('key-msg'), '열쇠를 확인하는 중…', '');
+    var ok = await checkKey(true);
+    if (!ok) { setKey(before); refreshKeyUi(true); return; }
+    $('key-input').value = '';
+    refreshKeyUi(false);
+    setMsg($('tools-msg'), '열쇠를 저장했습니다.', 'ok');
+  });
+  $('key-cancel').addEventListener('click', function () { $('key-input').value = ''; setMsg($('key-msg'), ''); refreshKeyUi(false); });
+  $('key-change').addEventListener('click', function () { refreshKeyUi(true); $('key-input').focus(); window.scrollTo(0, 0); });
+  $('key-forget').addEventListener('click', function () {
+    if (!confirm('이 기기에 저장된 올리기 열쇠를 지울까요?\n다시 올리려면 열쇠를 새로 넣어야 합니다.')) { return; }
+    setKey('');
+    refreshKeyUi(false);
+  });
+  $('key-link').addEventListener('click', async function () {
+    var link = location.origin + location.pathname + '#key=' + encodeURIComponent(getKey());
+    try {
+      await navigator.clipboard.writeText(link);
+      setMsg($('tools-msg'), '설정 주소를 복사했습니다. 주보 담당자에게만 보내 주세요.', 'ok');
+    } catch (e) {
+      prompt('아래 주소를 복사해서 주보 담당자에게만 보내 주세요.', link);
+    }
+  });
+
+  /* ----- 지금 올라가 있는 주보 ----- */
+  function dateText(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+    return m ? (m[1] + '년 ' + Number(m[2]) + '월 ' + Number(m[3]) + '일') : '';
+  }
+  function whenText(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) { return ''; }
+    return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ' 올림';
+  }
+  async function fetchManifest() {
+    var r = await fetch('data/current.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) { throw new Error('manifest ' + r.status); }
+    return await r.json();
+  }
+  async function showNow() {
+    try {
+      var m = await fetchManifest();
+      var n = (m.pages || []).length;
+      if (!n) { $('now-title').textContent = '아직 올린 주보가 없습니다'; $('now-meta').textContent = ''; return; }
+      $('now-title').textContent = (m.title && String(m.title).trim()) || (dateText(m.date) ? dateText(m.date) + ' 주보' : '주보');
+      $('now-meta').textContent = n + '장' + (whenText(m.updatedAt) ? ' · ' + whenText(m.updatedAt) : '');
+    } catch (e) {
+      $('now-title').textContent = '확인하지 못했습니다';
+      $('now-meta').textContent = '인터넷 연결을 확인해 주세요';
+    }
+  }
+
+  /* ----- 날짜 기본값: 다가오는 주일 (오늘이 주일이면 오늘) ----- */
+  (function defaultDate() {
+    var d = new Date();
+    d.setDate(d.getDate() + ((7 - d.getDay()) % 7));
+    $('f-date').value = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    syncTitleHint();
+  })();
+  function syncTitleHint() {
+    var t = dateText($('f-date').value);
+    $('f-title').placeholder = t ? ('비워 두면 “' + t + ' 주보”') : '예: 성탄 감사예배 주보';
+  }
+  $('f-date').addEventListener('change', syncTitleHint);
+
+  /* ----- 사진 줄이기 ----- */
+  function canvasToBlob(canvas) {
+    return new Promise(function (resolve, reject) {
+      canvas.toBlob(function (b) { if (b) { resolve(b); } else { reject(new Error('toBlob')); } }, 'image/jpeg', CFG.quality);
+    });
+  }
+  function fitScale(w, h) { return Math.min(1, CFG.maxW / w, CFG.maxH / h); }
+
+  async function decodeImage(file) {
+    if (window.createImageBitmap) {
+      try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) { /* 아래 방법으로 다시 */ }
+    }
+    var url = URL.createObjectURL(file);
+    try {
+      var img = new Image();
+      img.src = url;
+      if (img.decode) { await img.decode(); }
+      else { await new Promise(function (res, rej) { img.onload = res; img.onerror = rej; }); }
+      return img;
+    } finally {
+      setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+    }
+  }
+
+  async function imageToPage(file) {
+    var src = await decodeImage(file);
+    var w0 = src.naturalWidth || src.width, h0 = src.naturalHeight || src.height;
+    if (!w0 || !h0) { throw new Error('size'); }
+    var s = fitScale(w0, h0);
+    var w = Math.max(1, Math.round(w0 * s)), h = Math.max(1, Math.round(h0 * s));
+    var canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    var ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(src, 0, 0, w, h);
+    if (src.close) { src.close(); }
+    var blob = await canvasToBlob(canvas);
+    canvas.width = canvas.height = 1;
+    return { name: file.name, blob: blob, w: w, h: h };
+  }
+
+  var pdfReady = null;
+  function loadPdfJs() {
+    if (!pdfReady) {
+      pdfReady = new Promise(function (resolve, reject) {
+        var s = document.createElement('script');
+        s.src = CFG.pdfjs + 'build/pdf.min.js';
+        s.onload = function () {
+          if (!window.pdfjsLib) { reject(new Error('pdfjs')); return; }
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc = CFG.pdfjs + 'build/pdf.worker.min.js';
+          resolve(window.pdfjsLib);
+        };
+        s.onerror = function () { pdfReady = null; reject(new Error('pdfjs')); };
+        document.head.appendChild(s);
+      });
+    }
+    return pdfReady;
+  }
+
+  async function pdfToPages(file, onStep) {
+    var lib = await loadPdfJs();
+    var data = new Uint8Array(await file.arrayBuffer());
+    var pdf = await lib.getDocument({
+      data: data,
+      cMapUrl: CFG.pdfjs + 'cmaps/',
+      cMapPacked: true,
+      standardFontDataUrl: CFG.pdfjs + 'standard_fonts/'
+    }).promise;
+    var out = [];
+    var base = file.name.replace(/\.pdf$/i, '');
+    for (var p = 1; p <= pdf.numPages; p++) {
+      if (onStep) { onStep(p, pdf.numPages); }
+      var page = await pdf.getPage(p);
+      var vp1 = page.getViewport({ scale: 1 });
+      var scale = Math.min(CFG.maxW / vp1.width, CFG.maxH / vp1.height);
+      var vp = page.getViewport({ scale: scale });
+      var canvas = document.createElement('canvas');
+      canvas.width = Math.round(vp.width); canvas.height = Math.round(vp.height);
+      var ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+      var blob = await canvasToBlob(canvas);
+      out.push({ name: base + ' ' + p + '쪽', blob: blob, w: canvas.width, h: canvas.height });
+      canvas.width = canvas.height = 1;
+      page.cleanup();
+    }
+    try { pdf.destroy(); } catch (e) { /* 무시 */ }
+    return out;
+  }
+
+  /* ----- 고른 파일 받기 ----- */
+  function byName(a, b) { return a.name.localeCompare(b.name, 'ko', { numeric: true, sensitivity: 'base' }); }
+  function isPdf(f) { return f.type === 'application/pdf' || /\.pdf$/i.test(f.name); }
+
+  $('pick').addEventListener('click', function () { if (!busy) { $('files').click(); } });
+  $('files').addEventListener('change', async function () {
+    var files = Array.prototype.slice.call(this.files || []);
+    this.value = '';
+    if (!files.length) { return; }
+    files.sort(byName);
+    var failed = [];
+    $('pick').disabled = true;
+    for (var i = 0; i < files.length; i++) {
+      var f = files[i];
+      if (pages.length >= CFG.maxPages) { failed.push(f.name + ' (한 번에 ' + CFG.maxPages + '장까지)'); continue; }
+      setMsg($('pick-msg'), '사진을 준비하는 중… (' + (i + 1) + ' / ' + files.length + ')', '');
+      try {
+        var got;
+        if (isPdf(f)) {
+          got = await pdfToPages(f, function (p, n) { setMsg($('pick-msg'), 'PDF를 사진으로 바꾸는 중… (' + p + ' / ' + n + '쪽)', ''); });
+        } else {
+          got = [await imageToPage(f)];
+        }
+        for (var k = 0; k < got.length && pages.length < CFG.maxPages; k++) {
+          got[k].id = ++seq;
+          got[k].url = URL.createObjectURL(got[k].blob);
+          pages.push(got[k]);
+        }
+      } catch (e) {
+        failed.push(f.name);
+      }
+      renderList();
+    }
+    $('pick').disabled = false;
+    if (failed.length) {
+      setMsg($('pick-msg'), '열지 못한 파일: ' + failed.join(', ') + ' — JPG · PNG 사진이나 PDF로 다시 골라 주세요.', 'bad');
+    } else {
+      setMsg($('pick-msg'), '', '');
+    }
+    renderList();
+  });
+
+  function renderList() {
+    var ul = $('list');
+    ul.innerHTML = '';
+    pages.forEach(function (p, i) {
+      var li = document.createElement('li');
+      var th = document.createElement('div'); th.className = 'thumb';
+      var im = document.createElement('img'); im.src = p.url; im.alt = '';
+      th.appendChild(im);
+      var info = document.createElement('div'); info.className = 'info';
+      var no = document.createElement('div'); no.className = 'no'; no.textContent = (i + 1) + '쪽';
+      var nm = document.createElement('div'); nm.className = 'name'; nm.textContent = p.name;
+      info.appendChild(no); info.appendChild(nm);
+      var ctl = document.createElement('div'); ctl.className = 'ctl';
+      ctl.appendChild(mkBtn('▲', (i + 1) + '쪽을 앞으로', i === 0, function () { move(i, -1); }));
+      ctl.appendChild(mkBtn('▼', (i + 1) + '쪽을 뒤로', i === pages.length - 1, function () { move(i, 1); }));
+      var del = mkBtn('✕', (i + 1) + '쪽 빼기', false, function () { removeAt(i); });
+      del.className += ' del';
+      ctl.appendChild(del);
+      li.appendChild(th); li.appendChild(info); li.appendChild(ctl);
+      ul.appendChild(li);
+    });
+    $('count').hidden = !pages.length;
+    $('count').textContent = '고른 사진 ' + pages.length + '장';
+    $('list-tools').hidden = pages.length < 2;
+    $('pick').textContent = pages.length ? '사진 더 넣기' : '사진 · PDF 고르기';
+    $('go').textContent = pages.length ? ('주보 올리기 (' + pages.length + '장)') : '주보 올리기';
+    updateGo();
+  }
+  function mkBtn(label, aria, disabled, fn) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'ico-btn'; b.textContent = label;
+    b.setAttribute('aria-label', aria);
+    b.disabled = !!disabled || busy;
+    b.addEventListener('click', fn);
+    return b;
+  }
+  function move(i, d) {
+    var j = i + d;
+    if (busy || j < 0 || j >= pages.length) { return; }
+    var t = pages[i]; pages[i] = pages[j]; pages[j] = t;
+    renderList();
+  }
+  function removeAt(i) {
+    if (busy) { return; }
+    var p = pages.splice(i, 1)[0];
+    if (p) { URL.revokeObjectURL(p.url); }
+    renderList();
+  }
+  function clearPages() {
+    pages.forEach(function (p) { URL.revokeObjectURL(p.url); });
+    pages = [];
+    renderList();
+  }
+  $('sort-name').addEventListener('click', function () { if (!busy) { pages.sort(byName); renderList(); } });
+  $('clear').addEventListener('click', function () { if (!busy && confirm('고른 사진을 모두 뺄까요?')) { clearPages(); } });
+
+  /* ----- 올리기 ----- */
+  function blobToBase64(blob) {
+    return new Promise(function (resolve, reject) {
+      var fr = new FileReader();
+      fr.onload = function () { var s = String(fr.result); resolve(s.slice(s.indexOf(',') + 1)); };
+      fr.onerror = function () { reject(new Error('read')); };
+      fr.readAsDataURL(blob);
+    });
+  }
+  function setProgress(ratio, text) {
+    $('bar').style.width = Math.round(Math.max(0, Math.min(1, ratio)) * 100) + '%';
+    if (text) { $('busy-text').textContent = text; }
+  }
+
+  async function upload() {
+    var n = pages.length;
+    var now = new Date();
+    var stamp = now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate()) + '-' + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
+    var date = $('f-date').value || '';
+    var title = $('f-title').value.trim();
+    var branchPath = '/git/refs/heads/' + CFG.branch;
+
+    /* 1) 지금 저장소 상태 읽기 */
+    setProgress(0.02, '준비하는 중…');
+    var ref = await gh('GET', '/git/ref/heads/' + CFG.branch);
+    var commit = await gh('GET', '/git/commits/' + ref.object.sha);
+    var tree = await gh('GET', '/git/trees/' + commit.tree.sha + '?recursive=1');
+    var oldPaths = (tree.tree || []).filter(function (t) { return t.type === 'blob' && t.path.indexOf('pages/') === 0; }).map(function (t) { return t.path; });
+
+    /* 2) 사진 올리기 */
+    var entries = [];
+    var list = [];
+    for (var i = 0; i < n; i++) {
+      setProgress(0.05 + 0.75 * (i / n), '사진 올리는 중… (' + (i + 1) + ' / ' + n + ')');
+      var b64 = await blobToBase64(pages[i].blob);
+      var blob = await gh('POST', '/git/blobs', { content: b64, encoding: 'base64' });
+      var path = 'pages/' + stamp + '/' + pad(i + 1) + '.jpg';
+      entries.push({ path: path, mode: '100644', type: 'blob', sha: blob.sha });
+      list.push({ src: path, w: pages[i].w, h: pages[i].h });
+    }
+
+    /* 3) 주보 정보(current.json) + 지난 주보 사진 지우기 → 한 번에 바꾸기 */
+    setProgress(0.82, '마무리하는 중…');
+    var manifest = { version: stamp, title: title, date: date, updatedAt: now.toISOString(), pages: list };
+    entries.push({ path: 'data/current.json', mode: '100644', type: 'blob', content: JSON.stringify(manifest, null, 2) + '\n' });
+    oldPaths.forEach(function (p) { entries.push({ path: p, mode: '100644', type: 'blob', sha: null }); });
+    var newTree = await gh('POST', '/git/trees', { base_tree: commit.tree.sha, tree: entries });
+
+    /* 지난 주보가 기록에도 남지 않도록, 앞 기록과 이어지지 않는 새 기록으로 만든다 */
+    var label = title || (dateText(date) ? dateText(date) + ' 주보' : '주보');
+    var newCommit = await gh('POST', '/git/commits', { message: '주보 올림: ' + label + ' (' + n + '장)', tree: newTree.sha, parents: [] });
+    await gh('PATCH', branchPath, { sha: newCommit.sha, force: true });
+
+    /* 4) 실제 주소에 반영될 때까지 기다리기 */
+    var started = Date.now();
+    var limit = 6 * 60 * 1000;
+    while (Date.now() - started < limit) {
+      var passed = (Date.now() - started) / limit;
+      setProgress(0.86 + 0.13 * Math.min(1, passed * 3), '올리기는 끝났습니다. 주보 주소에 반영되기를 기다리는 중… (보통 1~2분)');
+      await sleep(5000);
+      try {
+        var m = await fetchManifest();
+        if (String(m.version) === stamp) { return { ok: true, n: n, label: label }; }
+      } catch (e) { /* 다음에 다시 */ }
+    }
+    return { ok: false, n: n, label: label };
+  }
+
+  $('go').addEventListener('click', async function () {
+    if (busy || !pages.length || !getKey()) { return; }
+    if (!$('f-date').value && !$('f-title').value.trim()) {
+      setMsg($('go-msg'), '주보 날짜를 골라 주세요.', 'bad');
+      return;
+    }
+    if (!confirm('지금 올라가 있는 주보를 지우고, 고른 ' + pages.length + '장으로 바꿉니다.\n올릴까요?')) { return; }
+
+    busy = true;
+    var lock = null;
+    try { if (navigator.wakeLock) { lock = await navigator.wakeLock.request('screen'); } } catch (e) { lock = null; }
+    setMsg($('go-msg'), '', '');
+    $('sec-new').hidden = true;
+    $('sec-done').hidden = true;
+    $('sec-busy').hidden = false;
+    window.scrollTo(0, 0);
+    try {
+      var r = await upload();
+      setProgress(1);
+      $('sec-busy').hidden = true;
+      $('sec-done').hidden = false;
+      if (r.ok) {
+        $('done-title').textContent = '새 주보가 올라갔습니다';
+        $('done-text').textContent = r.label + ' · ' + r.n + '장. 이제 QR을 찍으면 새 주보가 보입니다.';
+      } else {
+        $('done-title').textContent = '올리기는 끝났습니다';
+        $('done-text').textContent = r.label + ' · ' + r.n + '장을 올렸지만, 주보 주소에 반영된 것은 아직 확인하지 못했습니다. 몇 분 뒤 ‘주보 열어 보기’로 확인해 주세요.';
+      }
+      clearPages();
+      $('f-title').value = '';
+      showNow();
+    } catch (e) {
+      $('sec-busy').hidden = true;
+      $('sec-new').hidden = false;
+      setMsg($('go-msg'), explain(e), 'bad');
+      $('go').scrollIntoView({ block: 'center' });
+    } finally {
+      busy = false;
+      try { if (lock) { lock.release(); } } catch (e2) { /* 무시 */ }
+      renderList();
+    }
+  });
+
+  $('again').addEventListener('click', function () {
+    $('sec-done').hidden = true;
+    $('sec-new').hidden = false;
+    window.scrollTo(0, 0);
+  });
+
+  window.addEventListener('beforeunload', function (e) {
+    if (busy) { e.preventDefault(); e.returnValue = ''; }
+  });
+
+  /* ----- 시작 ----- */
+  function start() {
+    refreshKeyUi(false);
+    if (getKey()) { checkKey(false).then(function (ok) { if (!ok) { refreshKeyUi(true); } }); }
+  }
+  window.addEventListener('hashchange', function () { if (takeKeyFromAddress()) { setMsg($('key-msg'), ''); start(); } });
+  renderList();
+  showNow();
+  start();
+})();
+</script>
+</body>
+</html>
